@@ -77,9 +77,26 @@ jobs:
         working-directory: packages/nest
         run: npm version ${{ inputs.version }} --no-git-tag-version
 
+      # Only releases from main may move `latest`; maintenance branches
+      # publish under `latest-<major>` so that `npm install @neogma/nest`
+      # never resolves to an older major line.
+      - name: Determine npm dist-tag
+        id: dist-tag
+        working-directory: packages/nest
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ "$BRANCH" = "main" ]; then
+            TAG=latest
+          else
+            TAG="latest-$(node -p "require('./package.json').version.split('.')[0]")"
+          fi
+          echo "Publishing from '$BRANCH' with dist-tag '$TAG'"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
       - name: Publish to npm
         working-directory: packages/nest
-        run: npm publish --access public
+        run: npm publish --access public --tag "${{ steps.dist-tag.outputs.tag }}"
 
       - name: Commit and push version bump
         run: |

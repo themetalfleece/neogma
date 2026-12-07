@@ -88,8 +88,24 @@ jobs:
       - name: Bump version
         run: npm version ${{ inputs.version }} --no-git-tag-version
 
+      # Only releases from main may move `latest`; maintenance branches
+      # (e.g. release/v1) publish under `latest-<major>` so that
+      # `npm install neogma` never resolves to an older major line.
+      - name: Determine npm dist-tag
+        id: dist-tag
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ "$BRANCH" = "main" ]; then
+            TAG=latest
+          else
+            TAG="latest-$(node -p "require('./package.json').version.split('.')[0]")"
+          fi
+          echo "Publishing from '$BRANCH' with dist-tag '$TAG'"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
       - name: Publish to npm
-        run: npm publish
+        run: npm publish --tag "${{ steps.dist-tag.outputs.tag }}"
 
       - name: Commit, tag, and push version bump
         run: |
