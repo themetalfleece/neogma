@@ -1,4 +1,5 @@
 import { NeogmaConstraintError } from '../../Errors/NeogmaConstraintError';
+import { escapeCypherIdentifier } from '../../utils/cypher';
 
 /**
  * Surrounds the label with backticks to allow special characters (spaces, etc.).
@@ -33,8 +34,8 @@ export const getNormalizedLabels = (
           `Invalid label at index ${index}: label cannot be empty or whitespace-only`,
         );
       }
-      // Escape internal backticks by doubling them, then wrap in backticks
-      return '`' + l.replace(/`/g, '``') + '`';
+      // Escape internal backticks by normalizing and doubling them, then wrap in backticks
+      return escapeCypherIdentifier(l);
     })
     .join(operation === 'or' ? '|' : ':');
 };

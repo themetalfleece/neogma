@@ -35,6 +35,19 @@ export const isValidCypherIdentifier = (identifier: string): boolean => {
 };
 
 /**
+ * Neo4j decodes \u0060 inside backtick-quoted identifiers, so it must be
+ * treated as a real backtick before escaping or "already escaped" checks.
+ *
+ * Neo4j decodes Java-style: one pass, exactly four hex digits, not recursive
+ * (\u005cu0060 becomes the literal text \u0060), and not when the backslash
+ * is itself escaped (\\u0060). Normalizing every match, including those
+ * cases, is deliberately conservative: it may rename an identifier that
+ * literally contains that text, but never leaves a decodable backtick behind.
+ */
+const normalizeUnicodeBackticks = (s: string): string =>
+  s.replace(/\\u+0060/g, '`');
+
+/**
  * Escapes a Cypher identifier by wrapping it in backticks and escaping internal backticks.
  * Use this for labels and relationship types that may contain special characters.
  *
@@ -49,11 +62,12 @@ export const isValidCypherIdentifier = (identifier: string): boolean => {
  * escapeCypherIdentifier('Orders')        // '`Orders`'
  * escapeCypherIdentifier('My Orders')     // '`My Orders`'
  * escapeCypherIdentifier('test`injection') // '`test``injection`'
+ * escapeCypherIdentifier('test\\u0060injection') // '`test``injection`'
  * ```
  */
 export const escapeCypherIdentifier = (identifier: string): string => {
-  // Escape any backticks by doubling them, then wrap in backticks
-  return '`' + identifier.replace(/`/g, '``') + '`';
+  // Normalize \u0060 to real backticks, then double every backtick and wrap
+  return '`' + normalizeUnicodeBackticks(identifier).replace(/`/g, '``') + '`';
 };
 
 /**
@@ -148,20 +162,23 @@ const isMultiLabelSequence = (str: string): boolean => {
  * ```
  */
 export const escapeLabelIfNeeded = (label: string): string => {
+  // Normalize to replace unicode backticks
+  const normalized = normalizeUnicodeBackticks(label);
+
   // Already properly escaped single label - return as-is
-  if (isAlreadyEscaped(label)) {
-    return label;
+  if (isAlreadyEscaped(normalized)) {
+    return normalized;
   }
   // Multi-label sequence from getNormalizedLabels - return as-is
-  if (isMultiLabelSequence(label)) {
-    return label;
+  if (isMultiLabelSequence(normalized)) {
+    return normalized;
   }
   // Valid identifier - no escaping needed
-  if (isValidCypherIdentifier(label)) {
-    return label;
+  if (isValidCypherIdentifier(normalized)) {
+    return normalized;
   }
   // Needs escaping
-  return escapeCypherIdentifier(label);
+  return escapeCypherIdentifier(normalized);
 };
 
 /**

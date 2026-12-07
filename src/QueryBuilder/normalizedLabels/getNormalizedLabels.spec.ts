@@ -108,6 +108,11 @@ describe('getNormalizedLabels', () => {
       expect(result).toBe('`Evil``; DELETE (n); //`');
     });
 
+    it('prevents unicode backtick injection attacks', () => {
+      const result = getNormalizedLabels('Evil\\u0060; DELETE (n); //');
+      expect(result).toBe('`Evil``; DELETE (n); //`');
+    });
+
     it('handles unicode characters', () => {
       const result = getNormalizedLabels('日本語');
       expect(result).toBe('`日本語`');

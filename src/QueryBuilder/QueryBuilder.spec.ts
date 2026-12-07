@@ -1,4 +1,5 @@
 import { neo4jDriver } from '..';
+import { randomSuffix } from '../utils/string';
 import { QueryBuilder } from './QueryBuilder';
 import {
   expectBindParamEquals,
@@ -379,6 +380,76 @@ describe('QueryBuilder', () => {
         testProp: true,
         testProp__aaaa: '2',
       });
+    });
+  });
+
+  describe('identifier injection against Neo4j (GHSA-qc7v-72fw-pxp7)', () => {
+    // Neo4j decodes the six characters \u0060 into a backtick inside a quoted
+    // identifier, so they must be escaped like a literal backtick.
+    const UNICODE_BACKTICK = String.fromCharCode(92, 117, 48, 48, 54, 48);
+    const suffix = randomSuffix();
+    const userLabel = `InjUser${suffix}`;
+    const secretLabel = `InjSecret${suffix}`;
+    const pwnedLabel = `InjPwned${suffix}`;
+    const labels = [userLabel, secretLabel, pwnedLabel];
+
+    const cleanup = () =>
+      neogma.queryRunner.run(
+        `MATCH (x) WHERE any(l IN labels(x) WHERE l IN $labels) DETACH DELETE x`,
+        { labels },
+      );
+
+    const countLabel = async (label: string) => {
+      const res = await neogma.queryRunner.run(
+        `MATCH (x:\`${label}\`) RETURN count(x) AS c`,
+      );
+      return res.records[0].get('c').toNumber() as number;
+    };
+
+    /** Runs the query; an error is acceptable, leaked rows are not. */
+    const runAndCollectLabels = async (qb: QueryBuilder) => {
+      try {
+        const res = await qb.run(neogma.queryRunner);
+        return res.records.flatMap((r) => r.get('n').labels as string[]);
+      } catch {
+        return [];
+      }
+    };
+
+    beforeAll(async () => {
+      await cleanup();
+      await neogma.queryRunner.run(
+        `CREATE (:\`${userLabel}\` { email: 'a@example.com' }), (:\`${secretLabel}\` { value: 'secret' })`,
+      );
+    });
+
+    afterAll(cleanup);
+
+    it('does not let a where property key break out of its quoting', async () => {
+      const readField = `email${UNICODE_BACKTICK} = '' AND false RETURN n UNION MATCH (n:${secretLabel}) RETURN n //`;
+      const writeField = `email${UNICODE_BACKTICK} = '' AND false RETURN n UNION CREATE (m:${pwnedLabel}) RETURN m AS n //`;
+
+      const search = (field: string) =>
+        new QueryBuilder()
+          .match({ identifier: 'n', label: userLabel })
+          .where({ n: { [field]: 'x' } })
+          .return('n');
+
+      expect(await runAndCollectLabels(search(readField))).not.toContain(
+        secretLabel,
+      );
+      await runAndCollectLabels(search(writeField));
+      expect(await countLabel(pwnedLabel)).toBe(0);
+    });
+
+    it('does not let a label break out of its quoting', async () => {
+      const label = `${userLabel}${UNICODE_BACKTICK}) CREATE (:${pwnedLabel}) WITH 1 AS x MATCH (n:${secretLabel}) RETURN n //`;
+      const qb = new QueryBuilder()
+        .match({ identifier: 'n', label })
+        .return('n');
+
+      expect(await runAndCollectLabels(qb)).not.toContain(secretLabel);
+      expect(await countLabel(pwnedLabel)).toBe(0);
     });
   });
 

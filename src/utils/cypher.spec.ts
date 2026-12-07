@@ -142,6 +142,19 @@ describe('cypher utilities', () => {
       expect(escapeCypherIdentifier('prop` RETURN n //`')).toBe(
         '`prop`` RETURN n //```',
       );
+      // Backticks as unicode in injection attempts are escaped
+      expect(escapeCypherIdentifier('prop\\u0060 RETURN n //`')).toBe(
+        '`prop`` RETURN n //```',
+      );
+      // Repeated "u" form is normalized too
+      expect(escapeCypherIdentifier('prop\\uu0060 RETURN n //')).toBe(
+        '`prop`` RETURN n //`',
+      );
+      // Multiple escapes in one identifier are all normalized
+      expect(escapeCypherIdentifier('a\\u0060b\\u0060c')).toBe('`a``b``c`');
+      // An escaped backslash (\u005c) followed by "u0060" decodes to the
+      // literal text \u0060 in Neo4j (no recursive decoding), so it is safe
+      expect(escapeCypherIdentifier('a\\u005cu0060b')).toBe('`a\\u005cu0060b`');
     });
 
     it('handles empty strings', () => {
@@ -298,6 +311,12 @@ describe('cypher utilities', () => {
       it('returns pre-escaped labels with doubled backticks unchanged', () => {
         expect(escapeLabelIfNeeded('`Label``Injection`')).toBe(
           '`Label``Injection`',
+        );
+      });
+
+      it('escapes pre-escaped-looking labels containing unicode backticks', () => {
+        expect(escapeLabelIfNeeded('`Label\\u0060) Injection`')).toBe(
+          '```Label``) Injection```',
         );
       });
     });
