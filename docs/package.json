@@ -11,24 +11,24 @@
     "format": "prettier --write \"**/*.{ts,tsx,css,json,mdx}\""
   },
   "dependencies": {
-    "fumadocs-core": "^16.19.7",
-    "fumadocs-mdx": "^15.6.4",
-    "fumadocs-ui": "^16.19.7",
-    "next": "^16.4.6",
+    "fumadocs-core": "^16.20.1",
+    "fumadocs-mdx": "^15.6.6",
+    "fumadocs-ui": "^16.20.1",
+    "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/node": "^26.6.10",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@typescript-eslint/eslint-plugin": "^8.74.0",
-    "@typescript-eslint/parser": "^8.74.0",
-    "eslint": "^10.15.0",
-    "prettier": "^3.10.1",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
-    "vite": "^8.3.8"
+    "vite": "^8.4.2"
   }
 }
