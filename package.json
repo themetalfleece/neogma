@@ -42,23 +42,23 @@
     "clone": "^2.1.2",
     "neo4j-driver": "^6.3.2",
     "revalidator": "^0.3.1",
-    "typebox": "^1.4.7"
+    "typebox": "^1.4.8"
   },
   "devDependencies": {
     "@types/clone": "^2.1.4",
     "@types/revalidator": "^0.3.12",
     "@types/jest": "^30.0.0",
-    "@types/node": "^26.6.10",
-    "@typescript-eslint/eslint-plugin": "^8.74.0",
-    "@typescript-eslint/parser": "^8.74.0",
+    "@types/node": "^26.6.11",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
     "dotenv": "^18.0.10",
-    "eslint": "^10.15.0",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "eslint-plugin-unused-imports": "^4.4.1",
     "jest": "^30.5.2",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "rimraf": "^6.1.4",
     "ts-jest": "^29.4.15",
     "typescript": "^6.0.3"
@@ -89,5 +89,5 @@
     "url": "https://github.com/themetalfleece/neogma/issues"
   },
   "homepage": "https://github.com/themetalfleece/neogma#readme",
-  "packageManager": "pnpm@12.23.0"
+  "packageManager": "pnpm@12.28.0"
 }
