@@ -69,6 +69,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Full history and tags, so the release notes can list every commit
+          # since the previous version.
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
@@ -117,3 +121,21 @@ jobs:
           git tag "v${VERSION}"
           git push
           git push origin "v${VERSION}"
+
+      # Lists the commits between the previous version tag reachable from this
+      # branch and the version bump. The bump commit itself is left out.
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          TAG="v$(node -p "require('./package.json').version")"
+          PREVIOUS_TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^)
+          # The zero-width space stops names like @types/node from becoming
+          # GitHub mentions.
+          git log --no-merges --format='- %s (%h)' "${PREVIOUS_TAG}..HEAD^" \
+            | sed 's/@/@\&#8203;/g' > "$RUNNER_TEMP/release-notes.md"
+          # Only releases from main may be marked as the latest one.
+          if [ "$BRANCH" = "main" ]; then LATEST=true; else LATEST=false; fi
+          gh release create "$TAG" --verify-tag --title "$TAG" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" --latest="$LATEST"
