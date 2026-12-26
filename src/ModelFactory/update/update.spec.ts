@@ -235,34 +235,40 @@ describe('update where type safety', () => {
     const Orders = createOrdersModel(neogma);
     const Users = createUsersModel(Orders, neogma);
 
-    // Valid: correct property names and value types
-    await Users.update({ name: 'New' }, { where: { id: 'test-id' } });
+    // Spec files run in parallel against the same database, so these filters
+    // must not match nodes of other specs: updating a node while another spec
+    // deletes it fails with "Unable to load NODE".
+    const testId = uuid();
+    const testName = uuid();
 
-    await Users.update({ name: 'New' }, { where: { name: 'John' } });
+    // Valid: correct property names and value types
+    await Users.update({ name: 'New' }, { where: { id: testId } });
+
+    await Users.update({ name: 'New' }, { where: { name: testName } });
 
     await Users.update(
       { name: 'New' },
-      { where: { id: 'test-id', name: 'John' } },
+      { where: { id: testId, name: testName } },
     );
 
     // Valid: using operators with correct types
+    await Users.update({ name: 'New' }, { where: { id: { [Op.eq]: testId } } });
+
     await Users.update(
       { name: 'New' },
-      { where: { id: { [Op.eq]: 'test-id' } } },
+      { where: { id: { [Op.in]: [testId, uuid()] } } },
     );
 
     await Users.update(
       { name: 'New' },
-      { where: { id: { [Op.in]: ['id1', 'id2'] } } },
-    );
-
-    await Users.update(
-      { name: 'New' },
-      { where: { name: { [Op.contains]: 'John' } } },
+      { where: { name: { [Op.contains]: testName } } },
     );
 
     // Valid: numeric property with comparison operators
-    await Users.update({ name: 'New' }, { where: { age: { [Op.gte]: 18 } } });
+    await Users.update(
+      { name: 'New' },
+      { where: { id: testId, age: { [Op.gte]: 18 } } },
+    );
 
     expect(true).toBe(true);
   });
